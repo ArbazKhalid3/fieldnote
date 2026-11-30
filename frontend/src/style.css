@@ -67,6 +67,7 @@ p { line-height: 1.5; margin: 7px 0 0; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
 .editor input, .editor textarea, select { min-width: 0; border: 1px solid #c5d4c7; border-radius: 7px; padding: 8px 9px; color: inherit; background: #fff; }
 .editor textarea { resize: vertical; }
+.location-review { color: #704814; background: #fff5dd; border-radius: 7px; padding: 8px 10px; margin: 0; }
 .metrics { display: grid; grid-template-columns: repeat(3, 1fr); margin: 14px 0; gap: 7px; }
 .metrics div, .transcript { background: #f1f6ef; padding: 10px; border-radius: 8px; }
 .metrics span { display: block; color: var(--muted); font-size: .72rem; margin-top: 4px; }

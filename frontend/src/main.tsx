@@ -149,6 +149,8 @@ function Editor({ selection, onReportUpdate }: { selection: Selection; onReportU
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const currentTranscript = result.reviewed_transcript ?? result.transcript
+  const siteMention = currentTranscript.match(/\b(?:block|building|wing)\b/i)?.[0]
+  const locationNeedsReview = siteMention && !new RegExp(`\\b${siteMention}\\s+[^,\\s]+`, 'i').test(ticket.location)
   const [reviewText, setReviewText] = useState(currentTranscript)
   const [reviewing, setReviewing] = useState(false)
   const [reviewFeedback, setReviewFeedback] = useState('')
@@ -223,9 +225,14 @@ function Editor({ selection, onReportUpdate }: { selection: Selection; onReportU
       <p className="muted">Check the fields against the recording before saving.</p>
       <form className="editor" onSubmit={submit}>
         <div className="form-row">
-          <label>Location<input required maxLength={100} placeholder="Block F, Room 115" value={ticket.location} onChange={(e) => field('location', e.target.value)} /></label>
+          <label>Location<input required maxLength={100} placeholder="Block F, Room 115" value={ticket.location}
+            aria-describedby={locationNeedsReview ? 'location-review' : undefined}
+            onChange={(e) => field('location', e.target.value)} /></label>
           <label>Equipment or fixture (optional)<input maxLength={100} placeholder="2 AC units" value={ticket.equipment} onChange={(e) => field('equipment', e.target.value)} /></label>
         </div>
+        {locationNeedsReview && <p id="location-review" className="small location-review" role="status">
+          A {siteMention.toLowerCase()} was mentioned, but its code is missing from the location. Check the block and room against the recording.
+        </p>}
         <label>Issue<textarea required maxLength={1000} rows={3} value={ticket.issue} onChange={(e) => field('issue', e.target.value)} /></label>
         <div className="form-row">
           <label>Category<select value={ticket.category} onChange={(e) => field('category', e.target.value as Ticket['category'])}>{categories.map((value) => <option key={value}>{value}</option>)}</select></label>
@@ -364,16 +371,17 @@ function App() {
       {view === 'create' ? <>
         <div className="intro"><h1>New maintenance report</h1><p>Turn a spoken campus maintenance issue into a ticket you can review and track.</p></div>
         <section className="card capture">
-          <div><h2>Add a voice note</h2><p className="muted">Say where the problem is, what is affected, and what went wrong.</p></div>
+          <div><h2>Add a voice note</h2><p className="muted">Say where the problem is, what is affected, and what went wrong.</p>
+            <p className="muted small">For location codes, try “Block Foxtrot, room one one five.”</p></div>
           <div className="upload-box">
             <div className="actions">
               <label className={`file-button ${busy || capturing ? 'disabled' : ''}`}>
-                Choose audio<input type="file" accept=".wav,.mp3,.webm,.ogg,.m4a,.mp4" multiple disabled={busy || capturing}
+                Choose audio<input type="file" accept=".wav,.mp3,.webm,.weba,.ogg,.m4a,.mp4" multiple disabled={busy || capturing}
                   onChange={(event) => { replaceFiles(Array.from(event.target.files ?? [])); event.target.value = '' }} />
               </label>
               <Recorder onFile={(file) => replaceFiles([file])} onCaptureChange={setCapturing} disabled={busy} />
             </div>
-            <span className="small muted">Up to 30 seconds and 12 MiB per file · WAV, MP3, WebM, Ogg, M4A or MP4 audio</span>
+            <span className="small muted">Up to 30 seconds and 12 MiB per file · WAV, MP3, WebM/WebA, Ogg, M4A or MP4 audio</span>
             {files.length > 0 && <p className="file-names">{files.map((file) => file.name).join(', ')}</p>}
           </div>
           <div className="capture-footer">

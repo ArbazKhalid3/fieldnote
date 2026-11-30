@@ -13,15 +13,24 @@ from faster_whisper import WhisperModel
 from faster_whisper.vad import VadOptions, get_speech_timestamps
 from noisereduce import reduce_noise
 
+from .tickets import PHONETIC_ALPHABET
+
 DATA_DIR = Path(os.getenv("FIELDNOTE_DATA_DIR", Path(__file__).resolve().parents[1] / ".fieldnote"))
 MODEL = os.getenv("FIELDNOTE_MODEL", "base.en")
 RATE = 16_000
 MAX_SECONDS = 30
 MAX_BYTES = 12 * 1024 * 1024
-FORMATS = {"wav": {"wav"}, "mp3": {"mp3"}, "webm": {"webm"}, "ogg": {"ogg"}, "m4a": {"m4a", "mp4"}}
+FORMATS = {
+    "wav": {"wav"}, "mp3": {"mp3"}, "webm": {"webm"}, "weba": {"webm"},
+    "ogg": {"ogg"}, "m4a": {"m4a", "mp4"}, "mp4": {"mp4"},
+}
 INFERENCE_LOCK = Lock()
 ASR_BEAM_SIZE = 3
 CAMPUS_HINTS = "washroom, restroom, classroom, cafeteria, circuit breaker, HVAC, air conditioning"
+CAMPUS_CONTEXT = (
+    "Campus maintenance reports. Blocks have letter codes. Speakers may say their block letters "
+    "with the phonetic alphabet: " + ", ".join(PHONETIC_ALPHABET) + ". Room numbers follow the block code."
+)
 
 
 class AudioError(ValueError):
@@ -45,7 +54,7 @@ def decode(raw: bytes, filename: str):
         raise AudioError("The recording exceeds 12 MiB.", 413)
     suffix = Path(filename).suffix.lower().lstrip(".")
     if suffix not in FORMATS:
-        raise AudioError("Choose WAV, MP3, WebM, Ogg, M4A, or MP4 audio.", 415)
+        raise AudioError("Choose WAV, MP3, WebM/WebA, Ogg, M4A, or MP4 audio.", 415)
 
     try:
         with av.open(io.BytesIO(raw)) as container:
@@ -111,7 +120,7 @@ def process(raw: bytes, filename: str, enhance: bool = False, preview: bool = Fa
             raise AudioError("No speech detected. Try a clearer recording or a different noise setting.")
         segments, info = model().transcribe(
             audio, language="en", beam_size=ASR_BEAM_SIZE, vad_filter=False,
-            condition_on_previous_text=False, hotwords=CAMPUS_HINTS,
+            condition_on_previous_text=False, hotwords=CAMPUS_HINTS, initial_prompt=CAMPUS_CONTEXT,
         )
         transcript_segments = [{"start": round(s.start, 3), "end": round(s.end, 3), "text": s.text.strip()}
                                for s in segments if s.text.strip()]
@@ -121,7 +130,7 @@ def process(raw: bytes, filename: str, enhance: bool = False, preview: bool = Fa
     result = {"metadata": metadata, "transcript": transcript, "transcript_segments": transcript_segments,
               "speech_regions": [{"start": round(s["start"] / RATE, 3), "end": round(s["end"] / RATE, 3)} for s in speech],
               "metrics": {"model": MODEL, "vad": "Silero VAD", "language": info.language,
-                          "beam_size": ASR_BEAM_SIZE, "hotwords": CAMPUS_HINTS,
+                          "beam_size": ASR_BEAM_SIZE, "hotwords": CAMPUS_HINTS, "initial_prompt": CAMPUS_CONTEXT,
                           "enhancement": "Spectral gating" if enhance else "Off",
                           "processing_seconds": round(seconds, 3),
                           "real_time_factor": round(seconds / metadata["duration_seconds"], 3)}}

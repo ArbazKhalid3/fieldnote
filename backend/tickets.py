@@ -20,9 +20,19 @@ SPOKEN_NUMBER = (
 )
 IDENTIFIER = rf"(?:[0-9]{{1,4}}[a-z]?|{SPOKEN_NUMBER})"
 
-SITE = re.compile(r"\b(block|building|wing)\s+(?:number\s+)?([a-z]|[0-9]{1,4}[a-z]?)\b", re.I)
+PHONETIC_ALPHABET = (
+    "alfa bravo charlie delta echo foxtrot golf hotel india juliett kilo lima mike november "
+    "oscar papa quebec romeo sierra tango uniform victor whiskey xray yankee zulu"
+).split()
+PHONETIC_CODES = PHONETIC_ALPHABET + ["alpha", "juliet", "whisky", "fox trot", "fox-trot", "x ray", "x-ray"]
+PHONETIC_PATTERN = "|".join(re.escape(code) for code in PHONETIC_CODES)
+SITE = re.compile(
+    rf"\b(block|building|wing)[\s,:]+(?:number\s+)?({PHONETIC_PATTERN}|[a-z]|[0-9]{{1,4}}[a-z]?)\b",
+    re.I,
+)
+ROOM_DIGITS = r"(?:[0-9](?:\s*,\s*[0-9]){2}|[0-9](?:[ -]+[0-9]){1,2})(?![a-z0-9])"
 ROOM = re.compile(
-    rf"\b(classroom|laboratory|office|room|lab)\s+(?:number\s+)?({IDENTIFIER})\b",
+    rf"\b(classroom|laboratory|office|room|lab)\s+(?:number\s+)?({ROOM_DIGITS}|{IDENTIFIER})\b",
     re.I,
 )
 FLOOR = re.compile(r"\b(ground|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|\d{1,2}(?:st|nd|rd|th))\s+floor\b", re.I)
@@ -104,7 +114,7 @@ IT_HINTS = {
 def format_number(value: str):
     value = value.lower()
     if value[0].isdigit():
-        return value.upper()
+        return re.sub(r"[\s,-]", "", value).upper()
     words = value.replace("-", " ").split()
     if "hundred" in words:
         return str(100 * NUMBER_VALUES[words[0]] + sum(NUMBER_VALUES[word] for word in words[2:] if word != "and"))
@@ -120,7 +130,8 @@ def identify_location(transcript: str):
     areas = list(dict.fromkeys(match[0].title() for match in AREA.finditer(ROOM.sub(" ", transcript))))
     parts = []
     if site:
-        parts.append(f"{site[1].title()} {site[2].upper()}")
+        code = site[2].lower()
+        parts.append(f"{site[1].title()} {(code[0] if code in PHONETIC_CODES else code).upper()}")
     if floor:
         parts.append(f"{floor[1].capitalize()} floor")
     parts.extend(areas)
