@@ -97,3 +97,17 @@ $env:HF_HUB_OFFLINE = '1'
 ```
 
 Include HVAC, plumbing, electrical, and shared-space examples if you want to evaluate the broader campus use case. The script applies both configurations to the same recordings with a warmed model. It reports word error rate (WER), time, real-time factor, speech intervals, and success or failure per recording. WER lowercases text and removes punctuation. A spoken number written as words in one transcript and digits in the other may count as an error. Failed recognitions count as empty predictions in corpus WER. Use two timeline screenshots, inspect at least five actual transcription or pipeline failures, and include the results and limitations in your presentation. The course brief describes a customer-support use case, so check that campus maintenance is accepted as an alternative domain.
+
+### Campus recording results
+
+FieldNote was evaluated on 18 short campus maintenance recordings with references checked against what was spoken. Both settings used Whisper `base.en` on CPU with INT8. Each setting processed all clips in each split.
+
+| Split | Clips | WER with noise reduction off | WER with noise reduction on |
+|---|---:|---:|---:|
+| Development | 3 | 18.2% | 18.2% |
+| Validation | 5 | 39.2% | 43.1% |
+| Final test | 10 | 17.6% | 18.6% |
+
+Validation favored leaving noise reduction off by default. On the final test, it averaged 2.35 seconds of processing per clip with noise reduction off and 2.43 seconds with it on. The final WER difference was one word edit across 102 reference words. Location, equipment, and category all matched the expected fields in 7 of 10 final test clips with either setting. This field check did not score the issue description.
+
+Recognition errors included “tab” for “tap” and “brain” for “drain,” which left the equipment and category unresolved. “Block goals” omitted the block code from the elevator draft, and “proper jam” reached the printer issue description. The extra “a” in “a broken glass” changed the transcript score while the location and category were still correct. Transcript review lets the reporter fix these errors before confirming the ticket.
