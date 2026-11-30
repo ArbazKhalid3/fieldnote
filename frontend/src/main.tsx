@@ -298,7 +298,9 @@ function App() {
   const [capturing, setCapturing] = useState(false)
   const [selection, setSelection] = useState<Selection | null>(null)
   const [reports, setReports] = useState<Report[]>([])
-  const [filter, setFilter] = useState('All reports')
+  const [historyQuery, setHistoryQuery] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+  const [categoryFilter, setCategoryFilter] = useState('')
   const [loadingHistory, setLoadingHistory] = useState(false)
   const [historyError, setHistoryError] = useState('')
 
@@ -356,7 +358,18 @@ function App() {
       { ...previous, report: { ...report, preview_wav: previous.report.preview_wav } } : previous)
   }
 
-  const displayed = reports.filter((report) => filter === 'All reports' || (report.ticket?.status ?? 'Drafts') === filter)
+  const searchTerms = historyQuery.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const hasFilters = searchTerms.length > 0 || Boolean(statusFilter || categoryFilter)
+  const displayed = reports.filter((report) => {
+    const fields = report.ticket ?? report.result.draft
+    const status = report.ticket?.status ?? 'Draft'
+    if (statusFilter && status !== statusFilter) return false
+    if (categoryFilter && fields.category !== categoryFilter) return false
+
+    const searchable = [fields.location, fields.equipment, fields.issue, report.result.metadata.filename, report.id]
+      .join(' ').toLowerCase()
+    return searchTerms.every((term) => searchable.includes(term))
+  })
   return <>
     <header className="topbar"><div className="top-inner">
       <div className="brand"><span className="mark" aria-hidden="true"><i /><i /><i /><i /><i /></span><strong>FieldNote</strong></div>
@@ -399,15 +412,47 @@ function App() {
       </> : <>
         <div className="intro"><h1>Report history</h1><p>Reopen an analysis or update a saved maintenance ticket.</p></div>
         <section className="card jobs">
-          <div className="card-heading"><h2>Reports</h2><label className="history-filter">Filter<select value={filter} onChange={(e) => setFilter(e.target.value)}>{['All reports', 'Drafts', ...statuses].map((value) => <option key={value}>{value}</option>)}</select></label></div>
+          <h2>Reports</h2>
+          <div className="history-filters" role="search" aria-label="Find maintenance reports">
+            <label className="history-search">Search reports
+              <input type="search" placeholder="Location, equipment, or issue" value={historyQuery}
+                onChange={(event) => setHistoryQuery(event.target.value)} />
+            </label>
+            <label>Status
+              <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+                <option value="">All statuses</option>
+                <option value="Draft">Drafts</option>
+                {statuses.map((value) => <option key={value}>{value}</option>)}
+              </select>
+            </label>
+            <label>Category
+              <select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
+                <option value="">All categories</option>
+                {categories.map((value) => <option key={value}>{value}</option>)}
+              </select>
+            </label>
+            <button type="button" className="secondary" disabled={!hasFilters} onClick={() => {
+              setHistoryQuery('')
+              setStatusFilter('')
+              setCategoryFilter('')
+            }}>Clear filters</button>
+          </div>
           {loadingHistory && <p className="muted" role="status">Loading reports…</p>}
           {historyError && <p className="error" role="alert">{historyError}</p>}
-          {!loadingHistory && !historyError && displayed.length === 0 && <p className="muted">No reports match this filter.</p>}
-          <ul>{displayed.map((report) => <li key={report.id}>
-            <span className="job-file">{report.ticket ? [report.ticket.location, report.ticket.equipment].filter(Boolean).join(' · ') : report.result.metadata.filename}
-              <small className="muted">{report.ticket ? [report.ticket.status, report.ticket.category].join(' · ') : 'Draft'} · {new Date(report.created_at).toLocaleString()}</small></span>
-            <button type="button" className="text-button" onClick={() => void openReport(report.id)}>Open</button>
-          </li>)}</ul>
+          {!loadingHistory && !historyError && <p className="small muted" role="status">
+            {displayed.length > 0 ? `Showing ${displayed.length} of ${reports.length} reports` :
+              reports.length === 0 ? 'No reports yet.' : 'No reports match these filters.'}
+          </p>}
+          <ul>{displayed.map((report) => {
+            const fields = report.ticket ?? report.result.draft
+            const title = [fields.location, fields.equipment].filter(Boolean).join(' · ') || report.result.metadata.filename
+            return <li key={report.id}>
+              <span className="job-file">{title}
+                <small className="muted">{report.ticket?.status ?? 'Draft'} · {fields.category} · {new Date(report.created_at).toLocaleString()}</small>
+              </span>
+              <button type="button" className="text-button" onClick={() => void openReport(report.id)}>Open</button>
+            </li>
+          })}</ul>
         </section>
       </>}
       {selection && <Editor key={selection.report.id} selection={selection} onReportUpdate={onReportUpdate} />}

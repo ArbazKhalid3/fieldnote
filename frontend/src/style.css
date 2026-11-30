@@ -63,9 +63,9 @@ p { line-height: 1.5; margin: 7px 0 0; }
 .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
 .ref, .tag { color: var(--green); background: #e6efe5; border-radius: 5px; padding: 4px 7px; font-size: .76rem; font-weight: 650; }
 .editor { display: grid; gap: 13px; margin-top: 15px; }
-.editor label, .history-filter, .audio-label { display: grid; gap: 6px; font-size: .86rem; font-weight: 650; }
+.editor label, .history-filters label, .audio-label { display: grid; gap: 6px; font-size: .86rem; font-weight: 650; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
-.editor input, .editor textarea, select { min-width: 0; border: 1px solid #c5d4c7; border-radius: 7px; padding: 8px 9px; color: inherit; background: #fff; }
+.editor input, .editor textarea, .history-filters input, select { min-width: 0; border: 1px solid #c5d4c7; border-radius: 7px; padding: 8px 9px; color: inherit; background: #fff; }
 .editor textarea { resize: vertical; }
 .location-review { color: #704814; background: #fff5dd; border-radius: 7px; padding: 8px 10px; margin: 0; }
 .metrics { display: grid; grid-template-columns: repeat(3, 1fr); margin: 14px 0; gap: 7px; }
@@ -80,12 +80,15 @@ p { line-height: 1.5; margin: 7px 0 0; }
 .timeline-label { display: flex; justify-content: space-between; gap: 5px; font-size: .74rem; color: var(--muted); }
 .audio-label { margin-top: 12px; }
 audio { width: 100%; height: 39px; }
-.history-filter { grid-auto-flow: column; align-items: center; }
+.history-filters { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) auto; gap: 10px; align-items: end; margin: 13px 0 12px; }
+.history-filters input, .history-filters select, .history-filters button { min-height: 42px; }
 .error { color: var(--error); }
 .success { color: var(--green); }
 
 @media (max-width: 740px) {
   .result-grid { grid-template-columns: 1fr; }
+  .history-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .history-search { grid-column: 1 / -1; }
   main { padding-top: 28px; }
 }
 @media (max-width: 420px) {
@@ -94,4 +97,5 @@ audio { width: 100%; height: 39px; }
   .card { padding: 15px; }
   .capture-footer button { width: 100%; }
   .form-row { grid-template-columns: 1fr; }
+  .history-filters { grid-template-columns: 1fr; }
 }
