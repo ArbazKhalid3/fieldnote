@@ -1,0 +1,9 @@
+.venv/
+.fieldnote/
+__pycache__/
+*.pyc
+node_modules/
+dist/
+*.tsbuildinfo
+recordings/
+evaluation/recordings.csv

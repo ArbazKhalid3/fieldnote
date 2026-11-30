@@ -1,0 +1,19 @@
+split,file,condition,reference
+development,recordings/dev-01.m4a,quiet,Computer twelve in lab three keeps restarting. Please check the power supply.
+development,recordings/dev-02.m4a,quiet,The printer in lab two has a paper jam.
+development,recordings/dev-03.m4a,fan,The router in lab four has no internet connection.
+validation,recordings/val-01.m4a,quiet,The monitor on computer six in room eleven keeps flickering.
+validation,recordings/val-02.m4a,fan,Workstation five in lab two cannot install the update.
+validation,recordings/val-03.m4a,quiet,Computer eight in lab one drops its Wi-Fi connection every few minutes.
+validation,recordings/val-04.m4a,fan,Projector three in room ten shows a blank screen after startup.
+validation,recordings/val-05.m4a,quiet,On computer nine in lab six the spreadsheet application closes without warning.
+test,recordings/test-01.m4a,quiet,The keyboard on computer four in lab seven has a stuck space bar.
+test,recordings/test-02.m4a,fan,The network switch in lab five keeps losing its ethernet connection.
+test,recordings/test-03.m4a,quiet,Printer eight in lab nine will not power on.
+test,recordings/test-04.m4a,fan,The graphics application on computer eleven in lab two crashes when opening files.
+test,recordings/test-05.m4a,quiet,There is no internet on workstation six in room fourteen.
+test,recordings/test-06.m4a,fan,The cooling fan on computer fifteen in lab eight gets loud and stops.
+test,recordings/test-07.m4a,quiet,Computer seventeen in lab three says the software license has expired.
+test,recordings/test-08.m4a,fan,Router four in room twelve loses the connection around noon.
+test,recordings/test-09.m4a,quiet,Projector nine in lab ten has a line across the screen.
+test,recordings/test-10.m4a,fan,Computer twenty in lab four cannot sign in after the system update.
