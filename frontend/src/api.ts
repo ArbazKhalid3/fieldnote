@@ -19,6 +19,7 @@ export type Report = {
   result: {
     metadata: { filename: string; format: string; sample_rate: number; channels: number; analysis_sample_rate: number; duration_seconds: number }
     transcript: string
+    reviewed_transcript?: string
     transcript_segments: (Region & { text: string })[]
     speech_regions: Region[]
     metrics: { model: string; vad: string; language: string; enhancement: string; processing_seconds: number; real_time_factor: number }
@@ -52,6 +53,9 @@ export function analyze(file: File, enhance: boolean) {
 
 export const history = () => request<Report[]>('/analyses')
 export const getReport = (id: string) => request<Report>(`/analyses/${id}`)
+export const updateTranscript = (id: string, text: string) => request<Report>(`/analyses/${id}/transcript`, {
+  method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }),
+})
 export const saveTicket = (id: string, ticket: Ticket) => request<Report>(`/analyses/${id}/ticket`, {
   method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ticket),
 })

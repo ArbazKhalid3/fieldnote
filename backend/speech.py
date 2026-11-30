@@ -20,6 +20,8 @@ MAX_SECONDS = 30
 MAX_BYTES = 12 * 1024 * 1024
 FORMATS = {"wav": {"wav"}, "mp3": {"mp3"}, "webm": {"webm"}, "ogg": {"ogg"}, "m4a": {"m4a", "mp4"}}
 INFERENCE_LOCK = Lock()
+ASR_BEAM_SIZE = 3
+CAMPUS_HINTS = "washroom, restroom, classroom, cafeteria, circuit breaker, HVAC, air conditioning"
 
 
 class AudioError(ValueError):
@@ -107,8 +109,10 @@ def process(raw: bytes, filename: str, enhance: bool = False, preview: bool = Fa
         speech = get_speech_timestamps(audio, VadOptions(min_speech_duration_ms=200, min_silence_duration_ms=350))
         if not speech:
             raise AudioError("No speech detected. Try a clearer recording or a different noise setting.")
-        segments, info = model().transcribe(audio, language="en", beam_size=1, vad_filter=False,
-                                            condition_on_previous_text=False)
+        segments, info = model().transcribe(
+            audio, language="en", beam_size=ASR_BEAM_SIZE, vad_filter=False,
+            condition_on_previous_text=False, hotwords=CAMPUS_HINTS,
+        )
         transcript_segments = [{"start": round(s.start, 3), "end": round(s.end, 3), "text": s.text.strip()}
                                for s in segments if s.text.strip()]
 
@@ -117,6 +121,7 @@ def process(raw: bytes, filename: str, enhance: bool = False, preview: bool = Fa
     result = {"metadata": metadata, "transcript": transcript, "transcript_segments": transcript_segments,
               "speech_regions": [{"start": round(s["start"] / RATE, 3), "end": round(s["end"] / RATE, 3)} for s in speech],
               "metrics": {"model": MODEL, "vad": "Silero VAD", "language": info.language,
+                          "beam_size": ASR_BEAM_SIZE, "hotwords": CAMPUS_HINTS,
                           "enhancement": "Spectral gating" if enhance else "Off",
                           "processing_seconds": round(seconds, 3),
                           "real_time_factor": round(seconds / metadata["duration_seconds"], 3)}}

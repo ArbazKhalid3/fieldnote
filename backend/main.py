@@ -27,6 +27,10 @@ class Ticket(BaseModel):
     status: Literal["Open", "In progress", "Resolved"]
 
 
+class TranscriptReview(BaseModel):
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+
+
 @contextmanager
 def database():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -94,6 +98,21 @@ def list_analyses():
 def get_analysis(record_id: str):
     with database() as connection:
         return find_record(connection, record_id)
+
+
+@app.put("/api/analyses/{record_id}/transcript")
+def update_transcript(record_id: str, review: TranscriptReview):
+    with database() as connection:
+        record = find_record(connection, record_id)
+        result = record["result"]
+        if review.text == result["transcript"]:
+            result.pop("reviewed_transcript", None)
+        else:
+            result["reviewed_transcript"] = review.text
+        result["draft"] = draft(review.text)
+        connection.execute("UPDATE analyses SET analysis_json = ? WHERE id = ?",
+                           (json.dumps(result), record_id))
+        return record
 
 
 @app.put("/api/analyses/{record_id}/ticket")

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { analyze, categories, getReport, history, saveTicket, statuses } from './api'
+import { analyze, categories, getReport, history, saveTicket, statuses, updateTranscript } from './api'
 import type { Report, Ticket } from './api'
 import './style.css'
 
@@ -141,13 +141,18 @@ function OriginalAudio({ file, segments }: {
   )
 }
 
-function Editor({ selection, onSave }: { selection: Selection; onSave: (report: Report) => void }) {
+function Editor({ selection, onReportUpdate }: { selection: Selection; onReportUpdate: (report: Report) => void }) {
   const { report, file } = selection
   const { result } = report
   const [ticket, setTicket] = useState<Ticket>(report.ticket ?? result.draft)
   const [feedback, setFeedback] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const currentTranscript = result.reviewed_transcript ?? result.transcript
+  const [reviewText, setReviewText] = useState(currentTranscript)
+  const [reviewing, setReviewing] = useState(false)
+  const [reviewFeedback, setReviewFeedback] = useState('')
+  const [reviewError, setReviewError] = useState('')
 
   function field<K extends keyof Ticket>(key: K, value: Ticket[K]) {
     setTicket((previous) => ({ ...previous, [key]: value }))
@@ -161,13 +166,41 @@ function Editor({ selection, onSave }: { selection: Selection; onSave: (report: 
     setError('')
     try {
       const updated = await saveTicket(report.id, ticket)
-      onSave(updated)
+      onReportUpdate(updated)
       setTicket(updated.ticket ?? ticket)
       setFeedback('Ticket saved.')
     } catch (error) {
       setError(message(error))
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function submitTranscript(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setReviewing(true)
+    setReviewFeedback('')
+    setReviewError('')
+    setFeedback('')
+    try {
+      const updated = await updateTranscript(report.id, reviewText.trim())
+      const nextDraft = updated.result.draft
+      setTicket((previous) => {
+        const next = { ...previous }
+        for (const key of ['location', 'equipment', 'issue', 'category'] as const) {
+          if (!previous[key] || previous[key] === result.draft[key]) {
+            Object.assign(next, { [key]: nextDraft[key] })
+          }
+        }
+        return next
+      })
+      setReviewText(updated.result.reviewed_transcript ?? updated.result.transcript)
+      onReportUpdate(updated)
+      setReviewFeedback('Transcript saved. Review the updated draft before saving the ticket.')
+    } catch (error) {
+      setReviewError(message(error))
+    } finally {
+      setReviewing(false)
     }
   }
 
@@ -198,7 +231,7 @@ function Editor({ selection, onSave }: { selection: Selection; onSave: (report: 
           <label>Category<select value={ticket.category} onChange={(e) => field('category', e.target.value as Ticket['category'])}>{categories.map((value) => <option key={value}>{value}</option>)}</select></label>
           <label>Status<select value={ticket.status} onChange={(e) => field('status', e.target.value as Ticket['status'])}>{statuses.map((value) => <option key={value}>{value}</option>)}</select></label>
         </div>
-        <div className="actions"><button disabled={saving}>{saving ? 'Saving…' : 'Save ticket'}</button><button type="button" className="secondary" onClick={exportJson}>Export JSON</button></div>
+        <div className="actions"><button disabled={saving || reviewing}>{saving ? 'Saving…' : 'Save ticket'}</button><button type="button" className="secondary" onClick={exportJson}>Export JSON</button></div>
         {feedback && <p className="success" role="status">{feedback}</p>}
         {error && <p className="error" role="alert">{error}</p>}
       </form>
@@ -225,6 +258,26 @@ function Editor({ selection, onSave }: { selection: Selection; onSave: (report: 
       <p className="muted small">{result.metadata.sample_rate.toLocaleString()} Hz · {result.metadata.channels === 1 ? 'Mono' : 'Stereo'} · {result.metrics.model} · Denoising {result.metrics.enhancement.toLowerCase()}</p>
       {file && <OriginalAudio file={file} segments={result.transcript_segments} />}
       {report.preview_wav && <label className="audio-label">Noise-reduced recording<audio aria-label="Noise-reduced recording" controls src={`data:audio/wav;base64,${report.preview_wav}`} /></label>}
+      <details className="transcript-review">
+        <summary>{result.reviewed_transcript ? 'Review transcript correction' : 'Correct transcript'}</summary>
+        <form className="editor" onSubmit={submitTranscript}>
+          <label>Reviewed transcript
+            <textarea required maxLength={4000} rows={3} value={reviewText} disabled={reviewing}
+              onChange={(event) => {
+                setReviewText(event.target.value)
+                setReviewFeedback('')
+                setReviewError('')
+              }} />
+          </label>
+          <p className="muted small">Update the suggested fields from your correction. The original transcript and your ticket edits are kept.</p>
+          <div><button type="submit" className="secondary"
+            disabled={saving || reviewing || !reviewText.trim() || reviewText.trim() === currentTranscript}>
+            {reviewing ? 'Updating…' : 'Update draft'}
+          </button></div>
+          {reviewFeedback && <p className="success" role="status">{reviewFeedback}</p>}
+          {reviewError && <p className="error" role="alert">{reviewError}</p>}
+        </form>
+      </details>
     </section>
   </div>
 }
@@ -288,7 +341,7 @@ function App() {
     catch (error) { setHistoryError(message(error)) }
   }
 
-  function onSave(report: Report) {
+  function onReportUpdate(report: Report) {
     setReports((previous) => previous.map((item) => item.id === report.id ? report : item))
     setJobs((previous) => previous.map((job) => job.report?.id === report.id ?
       { ...job, report: { ...report, preview_wav: job.report.preview_wav } } : job))
@@ -349,7 +402,7 @@ function App() {
           </li>)}</ul>
         </section>
       </>}
-      {selection && <Editor key={selection.report.id} selection={selection} onSave={onSave} />}
+      {selection && <Editor key={selection.report.id} selection={selection} onReportUpdate={onReportUpdate} />}
     </main>
   </>
 }
